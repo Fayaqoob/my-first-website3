@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>BU Met IT Inventory Tracker</title>
+  <style>
+    :root{--bg:#0f1724;--card:#0b1220;--muted:#94a3b8;--accent:#0ea5a4;--accent-2:#7c3aed}
+    *{box-sizing:border-box}
+    body{font-family:Inter,ui-sans-serif,system-ui,-apple-system,Segoe UI,Roboto,"Helvetica Neue",Arial;background:linear-gradient(180deg,#071027 0%,#081122 100%);color:#e6eef6;margin:0;padding:24px}
+    .app{max-width:1300px;margin:0 auto}
+    header{display:flex;align-items:center;justify-content:space-between;margin-bottom:18px;flex-wrap:wrap;gap:10px}
+    h1{font-size:20px;margin:0}
+    p.lead{margin:4px 0 0;color:var(--muted);font-size:13px}
+    .controls{display:flex;gap:8px;flex-wrap:wrap}
+    button{background:var(--accent);border:none;color:#022;padding:8px 12px;border-radius:8px;cursor:pointer;font-weight:600}
+    button.ghost{background:transparent;border:1px solid rgba(255,255,255,0.06);color:var(--muted);font-weight:600}
+    .card{background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01)); padding:14px;border-radius:12px;box-shadow:0 6px 18px rgba(2,6,23,0.6);overflow-x:auto}
+    table{width:100%;border-collapse:collapse;margin-top:12px;min-width:1100px}
+    th,td{padding:10px 8px;text-align:left;font-size:13px;border-bottom:1px solid rgba(255,255,255,0.03)}
+    th{color:var(--muted);font-weight:700;font-size:12px}
+    .qty-input{width:96px;display:flex;align-items:center;border-radius:8px;overflow:hidden;border:1px solid rgba(255,255,255,0.03);background:rgba(255,255,255,0.01)}
+    .qty-input input{border:0;background:transparent;color:inherit;padding:8px 10px;width:60px;font-weight:700;font-size:14px}
+    .qty-input button{border:0;background:transparent;padding:6px 8px;cursor:pointer;font-size:16px}
+    input.note-input{width:100%;background:rgba(255,255,255,0.02);border:1px solid rgba(255,255,255,0.06);border-radius:6px;color:#e6eef6;padding:6px;font-size:13px}
+    .muted{color:var(--muted)}
+    .search{padding:8px;border-radius:8px;border:1px solid rgba(255,255,255,0.03);background:rgba(255,255,255,0.01);color:inherit}
+    .small-note{font-size:13px;color:var(--muted);margin-top:8px}
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header>
+      <div>
+        <h1>BU Met — IT Inventory Tracker</h1>
+        <p class="lead">Track all IT items with detailed info. Edit quantities or notes manually — changes are saved locally.</p>
+      </div>
+      <div class="controls">
+        <input id="search" class="search" placeholder="Search items..." />
+        <button id="exportBtn">Export CSV</button>
+        <button id="resetBtn" class="ghost">Reset</button>
+      </div>
+    </header>
+
+    <div class="card">
+      <table id="inventoryTable">
+        <thead>
+          <tr>
+            <th>Item</th>
+            <th>Purpose</th>
+            <th>Unit Price ($)</th>
+            <th>Purchased Through</th>
+            <th>Lead Time</th>
+            <th>Quantity</th>
+            <th>Last Updated</th>
+            <th>Notes</th>
+          </tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+      <p class="small-note">All updates are automatically saved in your browser.</p>
+    </div>
+  </div>
+
+  <script>
+    const defaultItems = [
+      {id:'utech-11in1', name:'UtechSmart 11 in 1 USB C Hub (2 HDMI, Ethernet, VGA, 100W Power Passthrough)', purpose:'Docking Station for Faculty/Staff', price:49.99, purchased:'Amazon', lead:'1 to 2 Business Days', qty:0, note:''},
+      {id:'lenovo-kb-300', name:'Lenovo 300 USB Keyboard - US English', purpose:'Wired Keyboard for Faculty/Staff', price:14.2, purchased:'Lenovo', lead:'1 Week', qty:0, note:''},
+      {id:'lenovo-mouse-300', name:'Lenovo 300 USB Mouse', purpose:'Wired Keyboard for Faculty/Staff', price:4.5, purchased:'Lenovo', lead:'1 Week', qty:0, note:''},
+      {id:'evolve-20-2025', name:'Evolve 20 Wired Headset (2025 Edition)', purpose:'Headset for Faculty/Staff', price:48.98, purchased:'Amazon', lead:'1 Week', qty:0, note:''},
+      {id:'jabra-510plus', name:'Jabra Speak 510+ Portable Speaker for Music and Calls', purpose:'Conference Speaker for Faculty/Staff', price:116.07, purchased:'Amazon', lead:'1 Week', qty:0, note:''},
+      {id:'j5create-webcam', name:'j5create USB Streaming Webcam - 1080P HD with 360 Degree Rotation', purpose:'Webcam for Faculty/Staff', price:34.98, purchased:'Amazon', lead:'1 to 2 Business Days', qty:0, note:''},
+      {id:'mp-c6003-waste', name:'MP C6003 Waste Toner Bottle (ID: 416890)', purpose:'Maintenance for Ricoh Printers', price:'', purchased:'Ricoh', lead:'', qty:0, note:''},
+      {id:'mp-c6003-black', name:'MP C6003 Black Print Cartridge (ID: 841849)', purpose:'Maintenance for Ricoh Printers', price:'', purchased:'Ricoh', lead:'', qty:0, note:''},
+      {id:'mp-c6003-cyan', name:'MP C6003 Cyan Print Cartridge (ID: 841852)', purpose:'Maintenance for Ricoh Printers', price:'', purchased:'Ricoh', lead:'', qty:0, note:''},
+      {id:'mp-c6003-magenta', name:'MP C6003 Magenta Print Cartridge (ID: 841851)', purpose:'Maintenance for Ricoh Printers', price:'', purchased:'Ricoh', lead:'', qty:0, note:''},
+      {id:'mp-c6003-yellow', name:'MP C6003 Yellow Print Cartridge (ID: 841850)', purpose:'Maintenance for Ricoh Printers', price:'', purchased:'Ricoh', lead:'', qty:0, note:''},
+      {id:'mp-3554-black', name:'MP 3554 Black Print Cartridge (ID: 842124)', purpose:'Maintenance for Ricoh Printers', price:'', purchased:'Ricoh', lead:'', qty:0, note:''},
+      {id:'angusplay-usb-c', name:'Angusplay USB C Cable (Thunderbolt 5/4/3 Compatible) 6 ft', purpose:'Connection to various computer devices', price:34.19, purchased:'Amazon', lead:'1 to 2 Business Days', qty:0, note:''},
+      {id:'tripp-hdmi-6ft', name:'Tripp Lite High Speed HDMI Cable with Ethernet (6 ft)', purpose:'Connection to monitors', price:18.29, purchased:'Amazon', lead:'1 Week', qty:0, note:''},
+      {id:'startech-cat6-6ft', name:'StarTech.com 6ft CAT6 Ethernet Cable', purpose:'Connection to monitors', price:4.44, purchased:'Amazon', lead:'1 Week', qty:0, note:''},
+      {id:'tripp-dp-6ft', name:'Tripp Lite 6ft Display Port Cable with Latches (Part# P580-006)', purpose:'Connection to monitors', price:14.86, purchased:'SHI', lead:'1 Week', qty:0, note:''}
+    ];
+
+    const STORAGE_KEY='bu_met_inventory_v2';
+
+    function loadItems(){
+      const raw=localStorage.getItem(STORAGE_KEY);
+      if(!raw)return defaultItems.map(i=>({...i,lastUpdated:null}));
+      try{const parsed=JSON.parse(raw);return defaultItems.map(d=>({...d,...parsed.find(p=>p.id===d.id)||{},lastUpdated:parsed.find(p=>p.id===d.id)?.lastUpdated||null}));}catch{return defaultItems.map(i=>({...i,lastUpdated:null}));}
+    }
+    function saveItems(i){localStorage.setItem(STORAGE_KEY,JSON.stringify(i));}
+
+    let items=loadItems();
+    const tbody=document.querySelector('#inventoryTable tbody');
+    const search=document.getElementById('search');
+
+    function formatTS(ts){if(!ts)return'-';return new Date(ts).toLocaleString();}
+
+    function render(filter=''){
+      tbody.innerHTML='';
+      items.filter(it=>it.name.toLowerCase().includes(filter.toLowerCase())).forEach(it=>{
+        const tr=document.createElement('tr');
+        tr.innerHTML=`
+          <td><strong>${it.name}</strong><div class='muted'>ID: ${it.id}</div></td>
+          <td>${it.purpose}</td>
+          <td>${it.price}</td>
+          <td>${it.purchased}</td>
+          <td>${it.lead||'-'}</td>
+          <td><div class='qty-input'><button class='dec'>−</button><input type='number' value='${it.qty}' min='0'><button class='inc'>+</button></div></td>
+          <td>${formatTS(it.lastUpdated)}</td>
+          <td><input class='note-input' type='text' value='${it.note||''}' placeholder='Add notes...'></td>`;
+        tbody.appendChild(tr);
+        const qInput=tr.querySelector('input[type=number]');
+        const nInput=tr.querySelector('.note-input');
+        tr.querySelector('.inc').onclick=()=>updateQty(it.id,Number(qInput.value)+1);
+        tr.querySelector('.dec').onclick=()=>updateQty(it.id,Math.max(0,Number(qInput.value)-1));
+        qInput.onchange=()=>updateQty(it.id,Number(qInput.value));
+        nInput.onchange=()=>updateNote(it.id,nInput.value);
+      });
+    }
+
+    function updateQty(id,v){const i=items.find(x=>x.id===id);if(!i)return;i.qty=v;i.lastUpdated=new Date().toISOString();saveItems(items);render(search.value);}
+    function updateNote(id,v){const i=items.find(x=>x.id===id);if(!i)return;i.note=v;saveItems(items);}
+
+    document.getElementById('exportBtn').onclick=()=>{
+      const csv=[['id','name','purpose','price','purchased','lead','quantity','lastUpdated','note'],...items.map(i=>[i.id,i.name,i.purpose,i.price,i.purchased,i.lead,i.qty,i.lastUpdated||'',i.note||''])].map(r=>r.map(c=>`"${String(c).replace(/"/g,'""')}"`).join(',')).join('\n');
+      const blob=new Blob([csv],{type:'text/csv'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='bu_met_it_inventory.csv';a.click();}
+
+    document.getElementById('resetBtn').onclick=()=>{if(!confirm('Reset all to defaults?'))return;items=defaultItems.map(i=>({...i,lastUpdated:null}));saveItems(items);render();};
+
+    search.oninput=()=>render(search.value);
+    render();
+  </script>
+</body>
+</html>
